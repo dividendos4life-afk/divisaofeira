@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Divisão de Compras da Feira</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f4f4; padding:20px }
+    table { border-collapse: collapse; width:100%; background:#fff; margin-bottom:20px }
+    th, td { border:1px solid #ccc; padding:8px; text-align:center }
+    th { background:#eee }
+    input[type="text"], input[type="number"] { width:100%; box-sizing:border-box }
+    button { padding:8px 12px; margin:5px; cursor:pointer }
+  </style>
+</head>
+<body>
+
+<h2>Divisão das Compras da Feira</h2>
+<p>Por padrão, todos participam de todos os fornecedores. Desmarque apenas quem não participa.</p>
+
+<button onclick="addParticipant()">Adicionar Participante</button>
+<button onclick="addSupplier()">Adicionar Fornecedor</button>
+
+<table id="mainTable">
+  <thead>
+    <tr id="headerRow">
+      <th>Participante</th>
+      <th><input type="text" placeholder="Fornecedor" oninput="syncSupplierNames()" /></th>
+      <th>Itens Levados (R$)</th>
+    </tr>
+  </thead>
+  <tbody id="participantsBody">
+    <tr>
+      <td><input type="text" placeholder="Nome" /></td>
+      <td><input type="checkbox" checked /></td>
+      <td><input type="number" placeholder="0,00" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Valores dos Fornecedores</h3>
+<table id="suppliersTable">
+  <thead>
+    <tr><th>Fornecedor</th><th>Valor total (R$)</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><input type="text" placeholder="Nome do fornecedor" /></td>
+      <td><input type="number" placeholder="Valor total R$" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+function addParticipant() {
+  const body = document.getElementById('participantsBody');
+  const cols = document.getElementById('headerRow').children.length;
+  const tr = document.createElement('tr');
+
+  for (let i = 0; i < cols; i++) {
+    const td = document.createElement('td');
+    if (i === 0) td.innerHTML = '<input type="text" placeholder="Nome" />';
+    else if (i === cols - 1) td.innerHTML = '<input type="number" placeholder="0,00" />';
+    else td.innerHTML = '<input type="checkbox" checked />';
+    tr.appendChild(td);
+  }
+  body.appendChild(tr);
+}
+
+function addSupplier() {
+  const headerRow = document.getElementById('headerRow');
+  const supplierCount = headerRow.children.length - 1;
+
+  const th = document.createElement('th');
+  th.innerHTML = '<input type="text" placeholder="Fornecedor" oninput="syncSupplierNames()" />';
+  headerRow.insertBefore(th, headerRow.lastElementChild);
+
+  (th, headerRow.lastElementChild);
+
+  document.querySelectorAll('#participantsBody tr').forEach(row => {
+    const td = document.createElement('td');
+    td.innerHTML = '<input type="checkbox" checked />';
+    row.insertBefore(td, row.lastElementChild);
+  });
+
+  const suppliersTable = document.getElementById('suppliersTable').querySelector('tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td><input type="text" placeholder="Nome do fornecedor" /></td><td><input type="number" placeholder="Valor total R$" /></td>';
+  suppliersTable.appendChild(tr);
+}
+function calculate() {
+  const header = document.getElementById('headerRow').children;
+  const supplierCount = header.length - 2; // nome + itens levados
+
+  const supplierTotals = [];
+  document.querySelectorAll('#suppliersTable tbody tr').forEach((row, i) => {
+    const value = parseFloat(row.children[1].querySelector('input').value) || 0;
+    supplierTotals[i] = value;
+  });
+
+  const participants = document.querySelectorAll('#participantsBody tr');
+  const results = [];
+
+  participants.forEach((row, pIndex) => {
+    let total = 0;
+    let abatimento = parseFloat(row.lastElementChild.querySelector('input').value) || 0;
+
+    for (let s = 0; s < supplierCount; s++) {
+      let participantesFornecedor = 0;
+      participants.forEach(r => {
+        if (r.children[s + 1].querySelector('input').checked) participantesFornecedor++;
+      });
+
+      if (row.children[s + 1].querySelector('input').checked && participantesFornecedor > 0) {
+        total += supplierTotals[s] / participantesFornecedor;
+      }
+    }
+
+    total -= abatimento;
+    results.push(total < 0 ? 0 : total);
+  });
+
+  document.getElementById('resultBody').innerHTML = '';
+  participants.forEach((row, i) => {
+    const name = row.children[0].querySelector('input').value || 'Participante';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${name}</td><td>R$ ${results[i].toFixed(2)}</td>`;
+    document.getElementById('resultBody').appendChild(tr);
+  });
+}
+function syncSupplierNames() {
+  const headers = document.querySelectorAll('#headerRow th input');
+  const supplierRows = document.querySelectorAll('#suppliersTable tbody tr');
+
+  headers.forEach((input, index) => {
+    if (supplierRows[index]) {
+      supplierRows[index].children[0].querySelector('input').value = input.value;
+    }
+  });
+}
+
+</script>
+
+<button onclick="calculate()">Calcular divisão</button>
+
+<h3>Resultado Final</h3>
+<table>
+  <thead>
+    <tr><th>Participante</th><th>Valor a Pagar</th></tr>
+  </thead>
+  <tbody id="resultBody"></tbody>
+</table>
+<link rel="manifest" href="manifest.json">
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+
+</body>
+</html>
